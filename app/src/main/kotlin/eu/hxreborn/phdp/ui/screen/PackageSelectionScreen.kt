@@ -38,12 +38,14 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.HelpOutline
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.outlined.ClearAll
 import androidx.compose.material.icons.outlined.SaveAlt
 import androidx.compose.material.icons.outlined.Visibility
+import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
@@ -164,6 +166,7 @@ private fun SearchField(
     onQueryChange: (String) -> Unit,
     showSystemApps: Boolean,
     onSystemToggle: (Boolean) -> Unit,
+    onAddPackage: () -> Unit,
     selectedCount: Int,
     onClearClick: () -> Unit,
     onApplyDefaults: () -> Unit,
@@ -201,6 +204,14 @@ private fun SearchField(
                             onCheckedChange = onSystemToggle,
                         )
                         HorizontalDivider()
+                        OverflowMenuItem(
+                            text = stringResource(R.string.packages_add_manual),
+                            icon = Icons.Default.Add,
+                            onClick = {
+                                showMenu = false
+                                onAddPackage()
+                            },
+                        )
                         OverflowMenuItem(
                             text = stringResource(R.string.apply_defaults),
                             icon = Icons.Outlined.SaveAlt,
@@ -284,7 +295,8 @@ private fun AppIcon(
 
 @Composable
 private fun AppListItem(
-    app: AppItem,
+    app: AppItem?,
+    packageName: String,
     isChecked: Boolean,
     onCheckedChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
@@ -292,17 +304,22 @@ private fun AppListItem(
     val context = LocalContext.current
     val haptics = LocalHapticFeedback.current
     val iconSizePx = with(LocalDensity.current) { Tokens.AppIconSize.roundToPx() * 2 }
-    val icon by produceState<ImageBitmap?>(initialValue = iconCache.get(app.packageName), key1 = app.packageName) {
-        if (value != null) return@produceState
+    val appInfo = app?.applicationInfo
+    val icon by produceState<ImageBitmap?>(
+        initialValue = iconCache.get(packageName),
+        key1 = packageName,
+        key2 = appInfo,
+    ) {
+        if (appInfo == null || value != null) return@produceState
         value =
             withContext(Dispatchers.IO) {
                 runCatching {
-                    app.applicationInfo
+                    appInfo
                         .loadIcon(context.packageManager)
                         .toBitmap(iconSizePx, iconSizePx)
                         .asImageBitmap()
                 }.getOrNull()
-                    ?.also { iconCache.put(app.packageName, it) }
+                    ?.also { iconCache.put(packageName, it) }
             }
     }
 
@@ -325,24 +342,39 @@ private fun AppListItem(
                     ).padding(Tokens.PreferencePadding),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            AppIcon(icon = icon, modifier = Modifier.size(Tokens.AppIconSize))
+            if (app == null) {
+                Box(
+                    modifier = Modifier.size(Tokens.AppIconSize),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        Icons.Outlined.VisibilityOff,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            } else {
+                AppIcon(icon = icon, modifier = Modifier.size(Tokens.AppIconSize))
+            }
             Spacer(modifier = Modifier.width(Tokens.PreferenceHorizontalSpacing))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = app.label,
+                    text = app?.label ?: packageName,
                     style = MaterialTheme.typography.bodyLarge,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
                 Text(
-                    text = app.packageName,
+                    text = if (app == null) stringResource(R.string.packages_not_listed) else packageName,
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
-                Spacer(modifier = Modifier.height(Tokens.SpacingSm))
-                AppTypeChip(isSystem = app.isSystem)
+                if (app != null) {
+                    Spacer(modifier = Modifier.height(Tokens.SpacingSm))
+                    AppTypeChip(isSystem = app.isSystem)
+                }
             }
             Spacer(modifier = Modifier.width(Tokens.PreferenceHorizontalSpacing))
             ExpressiveCheckbox(checked = isChecked)
@@ -426,8 +458,10 @@ fun PackageSelectionScreen(
     var showSystemApps by rememberSaveable { mutableStateOf(false) }
     var showClearDialog by rememberSaveable { mutableStateOf(false) }
     var showHelpDialog by rememberSaveable { mutableStateOf(false) }
+    var showManualPackageDialog by rememberSaveable { mutableStateOf(false) }
     val initialSelectedPackages = remember { prefsState.selectedPackages }
     val appState = rememberInstalledApps()
+    val installedPackageNames = remember(appState.apps) { appState.apps.map { it.packageName }.toSet() }
 
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
@@ -453,6 +487,16 @@ fun PackageSelectionScreen(
                         ) || app.packageName.contains(debouncedQuery, ignoreCase = true)
                 val matchesSystem = showSystemApps || !app.isSystem
                 matchesSearch && matchesSystem
+            }
+        }
+
+    // A selected package can remain valid even if PackageManager cannot list it.
+    val unlistedPackages =
+        remember(installedPackageNames, appState.isLoading, prefsState.selectedPackages, debouncedQuery) {
+            if (appState.isLoading) {
+                emptyList()
+            } else {
+                selectedUnlistedPackages(prefsState.selectedPackages, installedPackageNames, debouncedQuery)
             }
         }
 
@@ -498,10 +542,10 @@ fun PackageSelectionScreen(
                     onQueryChange = { searchQuery = it },
                     showSystemApps = showSystemApps,
                     onSystemToggle = { showSystemApps = it },
+                    onAddPackage = { showManualPackageDialog = true },
                     selectedCount = selectedCount,
                     onClearClick = { showClearDialog = true },
                     onApplyDefaults = {
-                        val installedPackageNames = appState.apps.map { it.packageName }.toSet()
                         applyDefaults(
                             installedPackageNames = installedPackageNames,
                             currentSelection = prefsState.selectedPackages,
@@ -533,7 +577,7 @@ fun PackageSelectionScreen(
                     }
                 }
 
-                sortedApps.isEmpty() -> {
+                sortedApps.isEmpty() && unlistedPackages.isEmpty() -> {
                     item(key = "empty") {
                         var visible by remember { mutableStateOf(false) }
                         LaunchedEffect(Unit) { visible = true }
@@ -572,6 +616,7 @@ fun PackageSelectionScreen(
                     ) { app ->
                         AppListItem(
                             app = app,
+                            packageName = app.packageName,
                             isChecked = app.packageName in prefsState.selectedPackages,
                             onCheckedChange = { onToggle(app.packageName, it) },
                             modifier =
@@ -581,6 +626,37 @@ fun PackageSelectionScreen(
                                 ),
                         )
                     }
+                }
+            }
+
+            if (unlistedPackages.isNotEmpty()) {
+                item(key = "unlisted_heading") {
+                    Text(
+                        text = stringResource(R.string.packages_unlisted_selected),
+                        modifier =
+                            Modifier.padding(
+                                horizontal = Tokens.SectionHorizontalMargin,
+                                vertical = Tokens.SpacingLg,
+                            ),
+                        style = MaterialTheme.typography.titleSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                items(
+                    items = unlistedPackages,
+                    key = { "unlisted:$it" },
+                ) { packageName ->
+                    AppListItem(
+                        app = null,
+                        packageName = packageName,
+                        isChecked = true,
+                        onCheckedChange = { onToggle(packageName, it) },
+                        modifier =
+                            Modifier.padding(
+                                horizontal = Tokens.SectionHorizontalMargin,
+                                vertical = Tokens.SpacingSm,
+                            ),
+                    )
                 }
             }
         }
@@ -618,6 +694,70 @@ fun PackageSelectionScreen(
     if (showHelpDialog) {
         HelpDialog(onDismiss = { showHelpDialog = false })
     }
+
+    if (showManualPackageDialog) {
+        ManualPackageDialog(
+            onAdd = { packageName ->
+                onToggle(packageName, true)
+                showManualPackageDialog = false
+                if (appState.apps.any { it.packageName == packageName && it.isSystem }) {
+                    showSystemApps = true
+                }
+                searchQuery = packageName
+                debouncedQuery = packageName
+            },
+            onDismiss = { showManualPackageDialog = false },
+        )
+    }
+}
+
+@Composable
+private fun ManualPackageDialog(
+    onAdd: (String) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    var input by rememberSaveable { mutableStateOf("") }
+    val packageName = normalizeManualPackageName(input)
+    val invalid = input.isNotBlank() && packageName == null
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        shape = Tokens.DialogShape,
+        title = { Text(stringResource(R.string.packages_add_manual)) },
+        text = {
+            OutlinedTextField(
+                value = input,
+                onValueChange = { input = it },
+                modifier = Modifier.fillMaxWidth(),
+                label = { Text(stringResource(R.string.packages_package_name)) },
+                placeholder = { Text("org.example.app") },
+                supportingText = {
+                    Text(
+                        stringResource(
+                            if (invalid) R.string.packages_invalid_name else R.string.packages_manual_hint,
+                        ),
+                    )
+                },
+                isError = invalid,
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                keyboardActions = KeyboardActions(onDone = { packageName?.let(onAdd) }),
+            )
+        },
+        confirmButton = {
+            TextButton(
+                onClick = { packageName?.let(onAdd) },
+                enabled = packageName != null,
+            ) {
+                Text(stringResource(R.string.packages_add))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(android.R.string.cancel))
+            }
+        },
+    )
 }
 
 private fun applyDefaults(

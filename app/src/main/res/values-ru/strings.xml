@@ -28,6 +28,13 @@
     <!-- Packages -->
     <string name="packages_search_hint">Поиск приложений…</string>
     <string name="packages_filter_system">Система</string>
+    <string name="packages_add_manual">Добавить по имени пакета</string>
+    <string name="packages_package_name">Имя пакета</string>
+    <string name="packages_invalid_name">Введите корректное имя пакета Android.</string>
+    <string name="packages_manual_hint">Пакет может отсутствовать в списке Android.</string>
+    <string name="packages_add">Добавить</string>
+    <string name="packages_unlisted_selected">Выбранные пакеты вне списка</string>
+    <string name="packages_not_listed">Не отображается в списке Android</string>
     <string name="packages_empty_search">¯\\_(ツ)_/¯</string>
     <string name="clear_search">Очистить поиск</string>
     <string name="clear">Очистить</string>
