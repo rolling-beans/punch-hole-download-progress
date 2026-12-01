@@ -52,6 +52,25 @@ class PrefsRepositoryImportTest {
     }
 
     @Test
+    fun `package selection stores explicit names without installed package lookup`() {
+        val initial = setOf("com.android.chrome")
+        val local = FakePrefs(mapOf(Prefs.selectedPackages.key to initial))
+        val remote = FakePrefs()
+        val repository = PrefsRepositoryImpl(local) { remote }
+        val selection = initial + "org.lineageos.updater"
+
+        repository.save(Prefs.selectedPackages, selection)
+
+        assertEquals(selection, local.values[Prefs.selectedPackages.key])
+        assertEquals(selection, remote.values[Prefs.selectedPackages.key])
+
+        repository.save(Prefs.selectedPackages, initial)
+
+        assertEquals(initial, local.values[Prefs.selectedPackages.key])
+        assertEquals(initial, remote.values[Prefs.selectedPackages.key])
+    }
+
+    @Test
     fun `import writes valid settings to local and remote`() {
         val local = FakePrefs(mapOf("opacity" to 90))
         val remote = FakePrefs()

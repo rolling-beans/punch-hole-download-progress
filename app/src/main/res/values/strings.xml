@@ -45,6 +45,13 @@
     <!-- Packages -->
     <string name="packages_search_hint">Search apps…</string>
     <string name="packages_filter_system">System</string>
+    <string name="packages_add_manual">Add by package name</string>
+    <string name="packages_package_name">Package name</string>
+    <string name="packages_invalid_name">Enter a valid Android package name.</string>
+    <string name="packages_manual_hint">The package does not need to be listed by Android.</string>
+    <string name="packages_add">Add</string>
+    <string name="packages_unlisted_selected">Selected packages not listed</string>
+    <string name="packages_not_listed">Not listed by Android</string>
     <string name="packages_empty_search">¯\\_(ツ)_/¯</string>
     <string name="clear_search">Clear search</string>
     <string name="clear">Clear</string>
@@ -293,6 +300,8 @@
     <string name="pref_burn_in_hide_summary">Time before the ring hides without activity or progress</string>
     <string name="pref_progress_anim_title">Progress smoothness</string>
     <string name="pref_progress_anim_summary">How long the arc takes to catch up when progress changes</string>
+    <string name="pref_progress_update_title">Progress update rate</string>
+    <string name="pref_progress_update_summary">Visual update interval. Below 1000 ms, estimates intermediate progress from notifications (up to 2% ahead); actual updates depend on the source app</string>
     <string name="pref_font_size_title">Font size</string>
     <string name="pref_bold_title">Bold</string>
     <string name="pref_italic_title">Italic</string>
