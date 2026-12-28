@@ -7,8 +7,10 @@
         android:protectionLevel="signature" />
 
     <uses-permission android:name="android.permission.VIBRATE" />
-    <!-- Include installed packages without launcher activities (e.g. system updaters). -->
-    <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" />
+    <!-- The user-facing app picker includes installed apps without launcher activities. -->
+    <uses-permission
+        android:name="android.permission.QUERY_ALL_PACKAGES"
+        tools:ignore="QueryAllPackagesPermission" />
     <uses-permission android:name="eu.hxreborn.phdp.permission.PUSH_SETTINGS" />
 
     <queries>
