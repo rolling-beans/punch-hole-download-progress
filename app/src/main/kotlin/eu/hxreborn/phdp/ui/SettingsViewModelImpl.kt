@@ -24,9 +24,11 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted.Companion.WhileSubscribed
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.io.ByteArrayOutputStream
 import java.io.InputStream
 import java.time.Instant
@@ -54,7 +56,9 @@ class SettingsViewModelImpl(
 
     override val backupEvent = MutableStateFlow<BackupEvent?>(null)
 
-    private val simulating = AtomicBoolean(false)
+    private val simulating = MutableStateFlow(false)
+
+    override val isSimulating: StateFlow<Boolean> = simulating.asStateFlow()
 
     private val app = PHDPApp.from(applicationContext)
 
@@ -211,14 +215,17 @@ class SettingsViewModelImpl(
         steps: suspend () -> Unit,
     ) {
         if (!simulating.compareAndSet(false, true)) return
-        viewModelScope.launch {
+        viewModelScope.launch(Dispatchers.IO) {
             try {
                 steps()
-                onFinished()
+                withContext(Dispatchers.Main) { onFinished() }
             } finally {
-                savePref(Prefs.testProgress, -1)
-                savePref(Prefs.testError, false)
-                simulating.set(false)
+                try {
+                    savePref(Prefs.testProgress, -1)
+                    savePref(Prefs.testError, false)
+                } finally {
+                    simulating.value = false
+                }
             }
         }
     }
@@ -239,22 +246,16 @@ class SettingsViewModelImpl(
         private fun readModuleStatus(service: XposedService): ModuleStatus =
             runCatching {
                 val systemUi =
-                    when {
-                        SYSTEMUI !in service.scope -> {
-                            SystemUiHook.NOT_IN_SCOPE
-                        }
-
-                        service.apiVersion < XposedService.API_102 -> {
-                            SystemUiHook.IN_SCOPE
-                        }
-
-                        else -> {
-                            when (service.runningTargets.firstOrNull { it.processName == SYSTEMUI }?.state) {
-                                null -> SystemUiHook.NOT_LOADED
-                                HookedTarget.State.STALE -> SystemUiHook.OUTDATED
-                                HookedTarget.State.FAILED -> SystemUiHook.FAILED
-                                else -> SystemUiHook.RUNNING
-                            }
+                    if (SYSTEMUI !in service.scope) {
+                        SystemUiHook.NOT_IN_SCOPE
+                    } else if (service.apiVersion < XposedService.API_102) {
+                        SystemUiHook.IN_SCOPE
+                    } else {
+                        when (service.runningTargets.firstOrNull { it.processName == SYSTEMUI }?.state) {
+                            null -> SystemUiHook.NOT_LOADED
+                            HookedTarget.State.STALE -> SystemUiHook.OUTDATED
+                            HookedTarget.State.FAILED -> SystemUiHook.FAILED
+                            else -> SystemUiHook.RUNNING
                         }
                     }
                 ModuleStatus.Active(service.frameworkName, service.frameworkVersion, service.apiVersion, systemUi)

@@ -17,7 +17,6 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.slideInVertically
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -64,6 +63,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -73,11 +73,14 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -115,6 +118,7 @@ import kotlinx.coroutines.withContext
 private data class AppItem(
     val applicationInfo: ApplicationInfo,
     val label: String,
+    val sortKey: String,
     val packageName: String,
     val lastUpdateTime: Long,
     val isSystem: Boolean,
@@ -128,16 +132,18 @@ private data class AppLoadState(
 @SuppressLint("QueryPermissionsNeeded")
 private suspend fun loadApps(pm: PackageManager): List<AppItem> =
     withContext(Dispatchers.IO) {
-        val packages = pm.getInstalledPackages(PackageManager.GET_META_DATA)
+        val packages = pm.getInstalledPackages(0)
 
         coroutineScope {
             packages
                 .mapNotNull { pkg ->
                     val appInfo = pkg.applicationInfo ?: return@mapNotNull null
                     async {
+                        val label = appInfo.loadLabel(pm).toString()
                         AppItem(
                             applicationInfo = appInfo,
-                            label = appInfo.loadLabel(pm).toString(),
+                            label = label,
+                            sortKey = label.lowercase(),
                             packageName = pkg.packageName,
                             lastUpdateTime = pkg.lastUpdateTime,
                             isSystem = (appInfo.flags and ApplicationInfo.FLAG_SYSTEM) != 0,
@@ -149,14 +155,32 @@ private suspend fun loadApps(pm: PackageManager): List<AppItem> =
 
 private val iconCache = android.util.LruCache<String, ImageBitmap>(200)
 
+private var cachedApps: List<AppItem>? = null
+
+private fun List<AppItem>.sameAs(other: List<AppItem>): Boolean =
+    size == other.size &&
+        indices.all { index ->
+            val a = this[index]
+            val b = other[index]
+            a.packageName == b.packageName &&
+                a.label == b.label &&
+                a.lastUpdateTime == b.lastUpdateTime &&
+                a.isSystem == b.isSystem
+        }
+
 @Composable
 private fun rememberInstalledApps(): AppLoadState {
     val context = LocalContext.current
     val pm = context.packageManager
 
-    return produceState(initialValue = AppLoadState(emptyList(), isLoading = true)) {
-        val apps = loadApps(pm)
-        value = AppLoadState(apps, isLoading = false)
+    return produceState(
+        initialValue = cachedApps?.let { AppLoadState(it, isLoading = false) } ?: AppLoadState(emptyList(), isLoading = true),
+    ) {
+        val fresh = loadApps(pm)
+        cachedApps = fresh
+        if (value.isLoading || !value.apps.sameAs(fresh)) {
+            value = AppLoadState(fresh, isLoading = false)
+        }
     }.value
 }
 
@@ -298,12 +322,12 @@ private fun AppListItem(
     app: AppItem?,
     packageName: String,
     isChecked: Boolean,
-    onCheckedChange: (Boolean) -> Unit,
+    onToggle: (String, Boolean) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
     val haptics = LocalHapticFeedback.current
-    val iconSizePx = with(LocalDensity.current) { Tokens.AppIconSize.roundToPx() * 2 }
+    val iconSizePx = with(LocalDensity.current) { Tokens.AppIconSize.roundToPx() }
     val appInfo = app?.applicationInfo
     val icon by produceState<ImageBitmap?>(
         initialValue = iconCache.get(packageName),
@@ -336,7 +360,7 @@ private fun AppListItem(
                         value = isChecked,
                         onValueChange = {
                             haptics.performToggle(it)
-                            onCheckedChange(it)
+                            onToggle(packageName, it)
                         },
                         role = Role.Checkbox,
                     ).padding(Tokens.PreferencePadding),
@@ -383,9 +407,9 @@ private fun AppListItem(
 }
 
 @Composable
-private fun ShimmerListItem(modifier: Modifier = Modifier) {
+private fun rememberShimmerTranslate(): State<Float> {
     val transition = rememberInfiniteTransition(label = "shimmer")
-    val translateAnim by transition.animateFloat(
+    return transition.animateFloat(
         initialValue = 0f,
         targetValue = 1000f,
         animationSpec =
@@ -395,15 +419,37 @@ private fun ShimmerListItem(modifier: Modifier = Modifier) {
             ),
         label = "shimmer_translate",
     )
+}
 
+private fun Modifier.shimmerBackground(
+    shape: Shape,
+    baseColor: Color,
+    highlightColor: Color,
+    translate: () -> Float,
+): Modifier =
+    drawWithCache {
+        val outline = shape.createOutline(size, layoutDirection, this)
+        onDrawBehind {
+            val offset = translate()
+            drawOutline(
+                outline = outline,
+                brush =
+                    Brush.linearGradient(
+                        colors = listOf(baseColor, highlightColor, baseColor),
+                        start = Offset(offset - 500f, 0f),
+                        end = Offset(offset, 0f),
+                    ),
+            )
+        }
+    }
+
+@Composable
+private fun ShimmerListItem(
+    translate: () -> Float,
+    modifier: Modifier = Modifier,
+) {
     val baseColor = MaterialTheme.colorScheme.surfaceContainerHighest
     val highlightColor = MaterialTheme.colorScheme.surfaceContainerHigh
-    val shimmerBrush =
-        Brush.linearGradient(
-            colors = listOf(baseColor, highlightColor, baseColor),
-            start = Offset(translateAnim - 500f, 0f),
-            end = Offset(translateAnim, 0f),
-        )
 
     Surface(
         modifier = modifier.fillMaxWidth(),
@@ -415,7 +461,11 @@ private fun ShimmerListItem(modifier: Modifier = Modifier) {
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Box(
-                modifier = Modifier.size(Tokens.AppIconSize).background(shimmerBrush, RoundedCornerShape(Tokens.AppIconCornerRadius)),
+                modifier =
+                    Modifier
+                        .size(
+                            Tokens.AppIconSize,
+                        ).shimmerBackground(RoundedCornerShape(Tokens.AppIconCornerRadius), baseColor, highlightColor, translate),
             )
             Spacer(modifier = Modifier.width(Tokens.PreferenceHorizontalSpacing))
             Column(modifier = Modifier.weight(1f)) {
@@ -424,7 +474,7 @@ private fun ShimmerListItem(modifier: Modifier = Modifier) {
                         Modifier
                             .fillMaxWidth(0.6f)
                             .height(Tokens.SkeletonTitleHeight)
-                            .background(shimmerBrush, RoundedCornerShape(Tokens.SmallCornerRadius)),
+                            .shimmerBackground(RoundedCornerShape(Tokens.SmallCornerRadius), baseColor, highlightColor, translate),
                 )
                 Spacer(modifier = Modifier.height(Tokens.SpacingSm))
                 Box(
@@ -432,12 +482,16 @@ private fun ShimmerListItem(modifier: Modifier = Modifier) {
                         Modifier
                             .fillMaxWidth(0.8f)
                             .height(Tokens.SkeletonSubtitleHeight)
-                            .background(shimmerBrush, RoundedCornerShape(Tokens.SmallCornerRadius)),
+                            .shimmerBackground(RoundedCornerShape(Tokens.SmallCornerRadius), baseColor, highlightColor, translate),
                 )
             }
             Spacer(modifier = Modifier.width(Tokens.PreferenceHorizontalSpacing))
             Box(
-                modifier = Modifier.size(Tokens.CheckboxSize).background(shimmerBrush, RoundedCornerShape(Tokens.SmallCornerRadius)),
+                modifier =
+                    Modifier
+                        .size(
+                            Tokens.CheckboxSize,
+                        ).shimmerBackground(RoundedCornerShape(Tokens.SmallCornerRadius), baseColor, highlightColor, translate),
             )
         }
     }
@@ -462,6 +516,8 @@ fun PackageSelectionScreen(
     val initialSelectedPackages = remember { prefsState.selectedPackages }
     val appState = rememberInstalledApps()
     val installedPackageNames = remember(appState.apps) { appState.apps.map { it.packageName }.toSet() }
+    val shimmerTranslate = if (appState.isLoading) rememberShimmerTranslate() else null
+    val shimmerOffset: () -> Float = remember(shimmerTranslate) { { shimmerTranslate?.value ?: 0f } }
 
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
@@ -506,7 +562,7 @@ fun PackageSelectionScreen(
             filteredApps.sortedWith(
                 compareByDescending<AppItem> {
                     it.packageName in initialSelectedPackages
-                }.thenBy { it.label.lowercase() },
+                }.thenBy { it.sortKey },
             )
         }
 
@@ -568,6 +624,7 @@ fun PackageSelectionScreen(
                 appState.isLoading -> {
                     items(Tokens.SHIMMER_PLACEHOLDER_COUNT) {
                         ShimmerListItem(
+                            translate = shimmerOffset,
                             modifier =
                                 Modifier.padding(
                                     horizontal = Tokens.SectionHorizontalMargin,
@@ -618,7 +675,7 @@ fun PackageSelectionScreen(
                             app = app,
                             packageName = app.packageName,
                             isChecked = app.packageName in prefsState.selectedPackages,
-                            onCheckedChange = { onToggle(app.packageName, it) },
+                            onToggle = onToggle,
                             modifier =
                                 Modifier.padding(
                                     horizontal = Tokens.SectionHorizontalMargin,
@@ -650,7 +707,7 @@ fun PackageSelectionScreen(
                         app = null,
                         packageName = packageName,
                         isChecked = true,
-                        onCheckedChange = { onToggle(packageName, it) },
+                        onToggle = onToggle,
                         modifier =
                             Modifier.padding(
                                 horizontal = Tokens.SectionHorizontalMargin,

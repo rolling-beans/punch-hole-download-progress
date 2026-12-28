@@ -19,14 +19,17 @@ import io.github.libxposed.api.XposedModuleInterface.PackageReadyParam
 internal lateinit var module: PHDPModule
 
 class PHDPModule : XposedModule() {
+    private var isMainProcess = false
+
     override fun onModuleLoaded(param: ModuleLoadedParam) {
         module = this
         Logger.attach(this)
+        isMainProcess = param.processName == SYSTEMUI_PACKAGE
         log("Module v${BuildConfig.VERSION_NAME} on $frameworkName $frameworkVersion")
     }
 
     override fun onPackageReady(param: PackageReadyParam) {
-        if (param.packageName != SYSTEMUI_PACKAGE || !param.isFirstPackage) return
+        if (param.packageName != SYSTEMUI_PACKAGE || !param.isFirstPackage || !isMainProcess) return
 
         log("Device: ${Build.MANUFACTURER} ${Build.MODEL} (SDK ${Build.VERSION.SDK_INT})")
         IndicatorState.init(this)
@@ -36,6 +39,7 @@ class PHDPModule : XposedModule() {
     }
 
     override fun onHotReloading(param: HotReloadingParam): Boolean {
+        if (!isMainProcess) return true
         val state = SystemUIHook.hotReloadState()
         if (state == null) {
             log("hot reload rejected pkg=$SYSTEMUI_PACKAGE reason=not-attached")
@@ -51,21 +55,14 @@ class PHDPModule : XposedModule() {
     override fun onHotReloaded(param: HotReloadedParam) {
         module = this
         Logger.attach(this)
-        try {
-            super.onHotReloaded(param)
-        } catch (e: Exception) {
-            log("hot reload unhook failed pkg=$SYSTEMUI_PACKAGE", e)
-            throw e
-        } catch (e: LinkageError) {
-            log("hot reload unhook failed pkg=$SYSTEMUI_PACKAGE", e)
-            throw e
-        }
+        super.onHotReloaded(param)
+        isMainProcess = param.processName == SYSTEMUI_PACKAGE
+        if (!isMainProcess) return
         val saved = param.savedInstanceState as? Map<*, *>
-        val context = saved?.get(SAVED_CONTEXT) as? Context
-        if (context == null) {
-            log("hot reload aborted pkg=$SYSTEMUI_PACKAGE reason=missing-state")
-            return
-        }
+        val context =
+            checkNotNull(saved?.get(SAVED_CONTEXT) as? Context) {
+                "hot reload aborted pkg=$SYSTEMUI_PACKAGE reason=missing-state"
+            }
         IndicatorState.init(this)
         SystemUIHook.rehook(context)
         log("hot reloaded v${BuildConfig.VERSION_NAME} origin=reload")

@@ -18,6 +18,13 @@
     <string name="tab_packages">应用</string>
     <string name="packages_search_hint">搜索应用...</string>
     <string name="packages_filter_system">系统应用</string>
+    <string name="packages_add_manual">按软件包名称添加</string>
+    <string name="packages_package_name">软件包名称</string>
+    <string name="packages_invalid_name">请输入有效的 Android 软件包名称。</string>
+    <string name="packages_manual_hint">软件包无需出现在 Android 的应用列表中。</string>
+    <string name="packages_add">添加</string>
+    <string name="packages_unlisted_selected">未列出的已选软件包</string>
+    <string name="packages_not_listed">未被 Android 列出</string>
     <string name="packages_empty_search">¯\\_(ツ)_/¯</string>
     <string name="clear_search">清除搜索</string>
     <string name="clear">清除</string>
@@ -42,6 +49,7 @@
     <string name="group_indicators">数字角标</string>
     <string name="group_feedback">反馈</string>
     <string name="group_app_theme">应用主题</string>
+    <string name="group_navigation_bar">导航栏</string>
     <string name="group_power">电源</string>
     <string name="group_diagnostics">诊断</string>
     <string name="group_about">关于</string>
@@ -189,6 +197,8 @@
     <string name="pref_burn_in_hide_summary">无活动或进度更新后，指示器自动隐藏的等待时长</string>
     <string name="pref_progress_anim_title">进度平滑度</string>
     <string name="pref_progress_anim_summary">进度变化时弧线跟上所需的时间</string>
+    <string name="pref_progress_update_title">进度更新频率</string>
+    <string name="pref_progress_update_summary">视觉更新间隔。低于 1000 毫秒时，根据通知估算中间进度（最多超前 2%）；实际更新取决于来源应用</string>
     <string name="pref_font_size_title">字体大小</string>
     <string name="pref_bold_title">加粗</string>
     <string name="pref_italic_title">斜体</string>
@@ -228,6 +238,9 @@
     <string name="pref_floating_nav_bar_summary">使用紧凑的悬浮导航栏，替代全宽导航栏</string>
     <string name="pref_hide_nav_bar_on_scroll_title">滚动时隐藏</string>
     <string name="pref_hide_nav_bar_on_scroll_summary">滚动时将悬浮导航栏滑出屏幕</string>
+    <string name="pref_simulate_button_title">模拟按钮</string>
+    <string name="pref_simulate_button_summary">点按播放完成效果（长按查看更多选项）</string>
+    <string name="simulate_fab_options">显示模拟选项</string>
     <string name="pref_battery_saver_title">省电模式</string>
     <string name="pref_battery_saver_summary">省电模式下进度环的表现</string>
     <string name="pref_debug_completion_title">测试完成效果</string>
