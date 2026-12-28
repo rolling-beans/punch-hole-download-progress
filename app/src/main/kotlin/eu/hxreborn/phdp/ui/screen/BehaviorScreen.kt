@@ -29,7 +29,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
@@ -75,8 +75,8 @@ fun BehaviorScreen(
     val effectIntensityValues = stringArrayResource(R.array.effect_intensity_values).toList()
     val burnInHideEntries = stringArrayResource(R.array.burn_in_hide_entries).toList()
     val burnInHideValues = stringArrayResource(R.array.burn_in_hide_values).toList()
-    val context = LocalContext.current
-    val effectDescriptions = remember(context) { EffectCatalog.all.associate { it.id to context.getString(it.descRes) } }
+    val resources = LocalResources.current
+    val effectDescriptions = remember(resources) { EffectCatalog.all.associate { it.id to resources.getString(it.descRes) } }
     val effectOptions = EffectCatalog.byId(prefsState.finishStyle).options
 
     val listState = rememberLazyListState()
@@ -417,7 +417,7 @@ fun BehaviorScreen(
                                         title = {
                                             Text(stringResource(R.string.pref_progress_anim_title))
                                         },
-                                        valueRange = 0f..750f,
+                                        valueRange = 0f..2000f,
                                         defaultValue = Prefs.progressAnimMs.default.toFloat(),
                                         onReset = {
                                             viewModel.savePref(
@@ -429,6 +429,28 @@ fun BehaviorScreen(
                                         suffix = "ms",
                                         summary = {
                                             Text(stringResource(R.string.pref_progress_anim_summary))
+                                        },
+                                    )
+                                }
+                                add {
+                                    SliderPreferenceWithStepper(
+                                        value = prefsState.progressUpdateMs.toFloat(),
+                                        onValueChange = {
+                                            viewModel.savePref(Prefs.progressUpdateMs, it.toInt())
+                                        },
+                                        icon = { Icon(Icons.Outlined.FastForward, contentDescription = null) },
+                                        title = {
+                                            Text(stringResource(R.string.pref_progress_update_title))
+                                        },
+                                        valueRange = 50f..1000f,
+                                        defaultValue = Prefs.progressUpdateMs.default.toFloat(),
+                                        onReset = {
+                                            viewModel.savePref(Prefs.progressUpdateMs, Prefs.progressUpdateMs.default)
+                                        },
+                                        stepSize = 50f,
+                                        suffix = "ms",
+                                        summary = {
+                                            Text(stringResource(R.string.pref_progress_update_summary))
                                         },
                                     )
                                 }

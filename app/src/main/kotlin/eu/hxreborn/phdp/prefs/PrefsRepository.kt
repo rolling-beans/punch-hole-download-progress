@@ -317,6 +317,7 @@ class PrefsRepositoryImpl(
             useDynamicColor = Prefs.useDynamicColor.read(this),
             floatingNavBar = Prefs.floatingNavBar.read(this),
             hideNavBarOnScroll = Prefs.hideNavBarOnScroll.read(this),
+            simulateButton = Prefs.simulateButton.read(this),
             ringScaleLinked = Prefs.ringScaleLinked.read(this),
             ringScales = Prefs.ringScales.read(this),
             ringOffsets = Prefs.ringOffsets.read(this),
@@ -326,6 +327,7 @@ class PrefsRepositoryImpl(
             verboseLogging = Prefs.verboseLogging.read(this),
             burnInHideMs = Prefs.burnInHideMs.read(this),
             progressAnimMs = Prefs.progressAnimMs.read(this),
+            progressUpdateMs = Prefs.progressUpdateMs.read(this),
         )
 
     private fun SharedPreferences.readDarkThemeConfig(): DarkThemeConfig {

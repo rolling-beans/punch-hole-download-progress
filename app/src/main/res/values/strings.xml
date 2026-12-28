@@ -8,7 +8,7 @@
     <string name="status_inactive_body">Turn it on in LSPosed with SystemUI in its scope</string>
     <string name="status_running_title">Running in SystemUI</string>
     <string name="status_active_title">Module is on</string>
-    <string name="status_framework">%1$s %2$s (API %3$d)</string>
+    <string name="status_framework" translatable="false">%1$s %2$s (API %3$d)</string>
     <string name="status_scope_title">SystemUI isn\'t in scope</string>
     <string name="status_scope_body">The module draws the ring from SystemUI</string>
     <string name="status_scope_action">Add SystemUI</string>
@@ -45,6 +45,13 @@
     <!-- Packages -->
     <string name="packages_search_hint">Search apps…</string>
     <string name="packages_filter_system">System</string>
+    <string name="packages_add_manual">Add by package name</string>
+    <string name="packages_package_name">Package name</string>
+    <string name="packages_invalid_name">Enter a valid Android package name.</string>
+    <string name="packages_manual_hint">The package does not need to be listed by Android.</string>
+    <string name="packages_add">Add</string>
+    <string name="packages_unlisted_selected">Selected packages not listed</string>
+    <string name="packages_not_listed">Not listed by Android</string>
     <string name="packages_empty_search">¯\\_(ツ)_/¯</string>
     <string name="clear_search">Clear search</string>
     <string name="clear">Clear</string>
@@ -106,6 +113,7 @@
     <string name="group_indicators">Indicators</string>
     <string name="group_feedback">Feedback</string>
     <string name="group_app_theme">App theme</string>
+    <string name="group_navigation_bar">Navigation bar</string>
     <string name="group_power">Power</string>
     <string name="group_diagnostics">Diagnostics</string>
     <string name="group_about">About</string>
@@ -293,6 +301,8 @@
     <string name="pref_burn_in_hide_summary">Time before the ring hides without activity or progress</string>
     <string name="pref_progress_anim_title">Progress smoothness</string>
     <string name="pref_progress_anim_summary">How long the arc takes to catch up when progress changes</string>
+    <string name="pref_progress_update_title">Progress update rate</string>
+    <string name="pref_progress_update_summary">Visual update interval. Below 1000 ms, estimates intermediate progress from notifications (up to 2 percentage points ahead); actual updates depend on the source app</string>
     <string name="pref_font_size_title">Font size</string>
     <string name="pref_bold_title">Bold</string>
     <string name="pref_italic_title">Italic</string>
@@ -336,6 +346,9 @@
     <string name="pref_floating_nav_bar_summary">Use a compact floating bar instead of the full-width bar</string>
     <string name="pref_hide_nav_bar_on_scroll_title">Hide on scroll</string>
     <string name="pref_hide_nav_bar_on_scroll_summary">Slide the floating bar away while scrolling</string>
+    <string name="pref_simulate_button_title">Simulate button</string>
+    <string name="pref_simulate_button_summary">Tap to play the completion effect (hold for more options)</string>
+    <string name="simulate_fab_options">Show simulate options</string>
     <string name="pref_battery_saver_title">Battery saver mode</string>
     <string name="pref_battery_saver_summary">What the ring does in Battery Saver</string>
 

@@ -28,6 +28,13 @@
     <!-- Packages -->
     <string name="packages_search_hint">Uygulamalarda ara…</string>
     <string name="packages_filter_system">Sistem</string>
+    <string name="packages_add_manual">Paket adına göre ekle</string>
+    <string name="packages_package_name">Paket adı</string>
+    <string name="packages_invalid_name">Geçerli bir Android paket adı girin.</string>
+    <string name="packages_manual_hint">Paketin Android tarafından listelenmesi gerekmez.</string>
+    <string name="packages_add">Ekle</string>
+    <string name="packages_unlisted_selected">Listede olmayan seçili paketler</string>
+    <string name="packages_not_listed">Android tarafından listelenmiyor</string>
     <string name="packages_empty_search">¯\\_(ツ)_/¯</string>
     <string name="clear_search">Aramayı temizle</string>
     <string name="clear">Temizle</string>
@@ -54,6 +61,7 @@
     <string name="group_indicators">Göstergeler</string>
     <string name="group_feedback">Geri bildirim</string>
     <string name="group_app_theme">Uygulama teması</string>
+    <string name="group_navigation_bar">Gezinme çubuğu</string>
     <string name="group_power">Güç</string>
     <string name="group_diagnostics">Teşhis</string>
     <string name="group_about">Hakkında</string>
@@ -241,6 +249,8 @@
     <string name="pref_burn_in_hide_summary">Etkinlik veya ilerleme olmadan halkayı gizlemeden önceki süre</string>
     <string name="pref_progress_anim_title">İlerleme yumuşatma</string>
     <string name="pref_progress_anim_summary">İlerleme değiştiğinde yayın yetişme süresi</string>
+    <string name="pref_progress_update_title">İlerleme güncelleme sıklığı</string>
+    <string name="pref_progress_update_summary">Görsel güncelleme aralığı. 1000 ms altında bildirimlerden ara ilerleme tahmin edilir (en fazla 2 yüzde puanı ileride); gerçek güncellemeler kaynak uygulamaya bağlıdır</string>
     <string name="pref_font_size_title">Yazı tipi boyutu</string>
     <string name="pref_bold_title">Kalın</string>
     <string name="pref_italic_title">İtalik</string>
@@ -284,6 +294,9 @@
     <string name="pref_floating_nav_bar_summary">Tam genişlikte çubuk yerine kompakt yüzen bir çubuk kullan</string>
     <string name="pref_hide_nav_bar_on_scroll_title">Kaydırmada gizle</string>
     <string name="pref_hide_nav_bar_on_scroll_summary">Kaydırma sırasında yüzen çubuğu kenara kaydır</string>
+    <string name="pref_simulate_button_title">Simülasyon düğmesi</string>
+    <string name="pref_simulate_button_summary">Tamamlanma efektini oynatmak için dokun (daha fazla seçenek için basılı tut)</string>
+    <string name="simulate_fab_options">Simülasyon seçeneklerini göster</string>
     <string name="pref_battery_saver_title">Pil tasarrufu modu</string>
     <string name="pref_battery_saver_summary">Pil Tasarrufu\'nda halkanın davranışı</string>
 
