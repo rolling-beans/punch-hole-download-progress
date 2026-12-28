@@ -250,7 +250,7 @@
     <string name="pref_progress_anim_title">İlerleme yumuşatma</string>
     <string name="pref_progress_anim_summary">İlerleme değiştiğinde yayın yetişme süresi</string>
     <string name="pref_progress_update_title">İlerleme güncelleme sıklığı</string>
-    <string name="pref_progress_update_summary">Görsel güncelleme aralığı. 1000 ms altında bildirimlerden ara ilerleme tahmin edilir (%2 kadar önde); gerçek güncellemeler kaynak uygulamaya bağlıdır</string>
+    <string name="pref_progress_update_summary">Görsel güncelleme aralığı. 1000 ms altında bildirimlerden ara ilerleme tahmin edilir (en fazla 2 yüzde puanı ileride); gerçek güncellemeler kaynak uygulamaya bağlıdır</string>
     <string name="pref_font_size_title">Yazı tipi boyutu</string>
     <string name="pref_bold_title">Kalın</string>
     <string name="pref_italic_title">İtalik</string>

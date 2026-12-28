@@ -198,7 +198,7 @@
     <string name="pref_progress_anim_title">进度平滑度</string>
     <string name="pref_progress_anim_summary">进度变化时弧线跟上所需的时间</string>
     <string name="pref_progress_update_title">进度更新频率</string>
-    <string name="pref_progress_update_summary">视觉更新间隔。低于 1000 毫秒时，根据通知估算中间进度（最多超前 2%）；实际更新取决于来源应用</string>
+    <string name="pref_progress_update_summary">视觉更新间隔。低于 1000 毫秒时，根据通知估算中间进度（最多超前 2 个百分点）；实际更新取决于来源应用</string>
     <string name="pref_font_size_title">字体大小</string>
     <string name="pref_bold_title">加粗</string>
     <string name="pref_italic_title">斜体</string>

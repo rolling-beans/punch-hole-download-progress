@@ -38,6 +38,14 @@ jobs:
       - name: Lint
         run: ./gradlew :app:lintDebug
 
+      - name: Print lint report on failure
+        if: failure()
+        run: |
+          REPORT=app/build/intermediates/lint_intermediate_text_report/debug/lintReportDebug/lint-results-debug.txt
+          if [ -f "$REPORT" ]; then
+            cat "$REPORT"
+          fi
+
       - name: Verify release APK certificate
         env:
           EXPECTED_CERT_SHA256: ae8c40a0c63fdba4faf0589fb08f5cb0536521ad6489778447e2ac6d55208d89
